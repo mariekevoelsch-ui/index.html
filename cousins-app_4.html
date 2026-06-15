@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Cousins</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:#FFF5F0;color:#3D1C0A;min-height:100vh;padding-bottom:80px}
+
+/* NAV TABS */
+.tabs{display:flex;background:#fff;border-bottom:2px solid #F5C4B0;position:sticky;top:0;z-index:200}
+.tab{flex:1;padding:14px 8px;text-align:center;font-size:.8rem;font-weight:600;color:#A05040;cursor:pointer;border:none;background:none;font-family:inherit;transition:all .2s}
+.tab.active{color:#D4507A;border-bottom:3px solid #D4507A;margin-bottom:-2px}
+
+/* HEADER */
+.page-hdr{background:linear-gradient(135deg,#E8825A,#D4507A);padding:16px 20px 14px;display:flex;align-items:center;gap:10px}
+.logo{color:#fff;font-size:1.1rem;font-weight:700;flex:1}
+.page-lbl{font-size:.72rem;color:rgba(255,255,255,.8)}
+
+/* PAGES */
+.page{display:none;padding:16px 20px}
+.page.active{display:block}
+
+/* CARDS */
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;border:1.5px solid #F5C4B0}
+.card-ttl{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#E8825A;margin-bottom:12px}
+
+/* RECIPE CARDS */
+.rez-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.rez-card{border:2px solid #F5C4B0;border-radius:14px;padding:12px 10px;background:#fff;cursor:pointer;transition:all .18s;position:relative}
+.rez-card.selected{border-color:#D4507A;background:#FDF0F5}
+.rez-card .rname{font-size:.78rem;font-weight:700;line-height:1.3;margin-bottom:4px}
+.rez-card .rtyp{font-size:.62rem;font-weight:600;padding:2px 7px;border-radius:10px;display:inline-block;margin-bottom:6px}
+.rez-card .rtyp.milcheis{background:#E8F5E9;color:#2E7D32}
+.rez-card .rtyp.sorbet{background:#FCE4EC;color:#880E4F}
+.rez-card .rtyp.softeis{background:#E3F2FD;color:#0D47A1}
+.rez-card .rpreis{font-size:.7rem;color:#A05040}
+.rez-card .kg-input{margin-top:8px;display:none}
+.rez-card.selected .kg-input{display:block}
+.rez-card .kg-input input{width:100%;border:1.5px solid #D4507A;border-radius:8px;padding:7px 10px;font-size:.9rem;font-weight:700;color:#D4507A;text-align:center;font-family:inherit;background:#FFF5F0}
+.rez-card .kg-input label{font-size:.65rem;color:#A05040;display:block;margin-bottom:3px}
+.check{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:#D4507A;display:none;align-items:center;justify-content:center;color:white;font-size:.7rem}
+.rez-card.selected .check{display:flex}
+
+/* FILTER */
+.filter-row{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+.filter-row::-webkit-scrollbar{display:none}
+.fbtn{border:1.5px solid #F5C4B0;border-radius:20px;padding:5px 14px;font-size:.75rem;font-weight:600;background:#fff;color:#A05040;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.fbtn.active{background:#D4507A;border-color:#D4507A;color:#fff}
+
+/* BESTELLLISTE */
+.bl-row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:9px;margin-bottom:5px;background:#FFF0EA}
+.bl-row .n{font-size:.85rem;font-weight:500}
+.bl-row .m{font-weight:700;color:#E8825A;font-size:.9rem}
+.bl-section{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#D4507A;margin:12px 0 6px;padding-left:2px}
+.selected-summary{background:#FFF0EA;border-radius:10px;padding:12px;margin-bottom:14px}
+.sel-row{display:flex;justify-content:space-between;font-size:.8rem;padding:3px 0;border-bottom:1px solid #F5C4B0}
+.sel-row:last-child{border:none}
+.total-box{background:linear-gradient(135deg,#E8825A,#D4507A);border-radius:12px;padding:14px;color:#fff;text-align:center;margin-bottom:14px}
+.total-box .big{font-size:1.4rem;font-weight:700}
+.total-box .sub{font-size:.75rem;opacity:.85;margin-top:2px}
+.copy-btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#E8825A,#D4507A);color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;margin-bottom:8px}
+.copy-btn.sec{background:#fff;border:2px solid #D4507A;color:#D4507A}
+
+/* PROGRESS */
+.prog{display:flex;gap:4px;padding:12px 20px 0}
+.pd{flex:1;height:4px;border-radius:2px;background:#F5C4B0;transition:background .3s}
+.pd.done{background:#E8825A}
+.pd.active{background:#D4507A}
+
+/* STEP stuff (for Rezept Builder) */
+.step{display:none;padding:0;animation:fi .2s ease}
+.step.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-ttl{font-size:1.05rem;font-weight:700;margin-bottom:2px}
+.step-sub{font-size:.8rem;color:#A05040;margin-bottom:18px}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-btn{border:2px solid #F5C4B0;background:#fff;border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer;transition:all .18s}
+.type-btn.sel{border-color:#D4507A;background:#FDF0F5}
+.type-btn .ico{font-size:2rem;margin-bottom:6px}
+.type-btn .lbl{font-size:.9rem;font-weight:700}
+.type-btn .sub{font-size:.7rem;color:#A05040;margin-top:3px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid #F5C4B0;border-radius:10px;padding:11px 14px;font-family:'DM Sans',sans-serif;font-size:.95rem;color:#3D1C0A;background:#FFF9F7;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:#D4507A;background:#fff}
+label{display:block;font-size:.73rem;font-weight:600;color:#8B4030;margin-bottom:5px}
+.sec-hdr{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#E8825A,#D4507A);border-radius:8px;padding:6px 12px;margin-bottom:10px}
+.ir{display:grid;grid-template-columns:1fr 70px 32px;gap:6px;align-items:center;margin-bottom:8px}
+.ir select{font-size:.82rem;padding:8px 10px}
+.ir input[type=number]{font-size:.9rem;padding:9px 6px;text-align:center}
+.del-btn{width:30px;height:30px;border:none;border-radius:8px;background:#FFEAE0;color:#D4507A;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.add-btn{width:100%;border:2px dashed #F5C4B0;border-radius:10px;padding:9px;background:none;color:#D4507A;font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;margin-top:4px}
+.ir-col{display:grid;grid-template-columns:1fr 70px 32px;gap:6px;margin-bottom:5px}
+.ir-col span{font-size:.66rem;color:#A05040;text-align:center}
+.ir-col span:first-child{text-align:left}
+.sum-box{display:flex;justify-content:space-between;align-items:center;background:#FFF0EA;border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.sum-box.ok{background:#E8F5E9}
+.sum-box.warn{background:#FFEAE0}
+.sum-num{font-size:1.05rem;font-weight:700}
+.sum-lbl{font-size:.75rem;color:#A05040}
+.bar-track{height:7px;background:#F5C4B0;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;border-radius:4px;background:#E8825A;transition:width .4s}
+.bar-fill.ok{background:#43A047}
+.bz-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bz{border-radius:12px;padding:12px;text-align:center}
+.bz.ok{background:#E8F5E9}
+.bz.warn{background:#FFEAE0}
+.bz.neutral{background:#F5F5F5}
+.bz .val{font-size:1.3rem;font-weight:700}
+.bz .lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;margin-top:2px;color:#666}
+.bz .tgt{font-size:.63rem;color:#999;margin-top:2px}
+.bz.ok .val{color:#2E7D32}
+.bz.warn .val{color:#BF360C}
+.swirl-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.stag{border:1.5px solid #F5C4B0;background:#fff;border-radius:20px;padding:6px 13px;font-size:.78rem;font-weight:500;cursor:pointer;transition:all .15s;color:#3D1C0A}
+.stag.sel{background:#D4507A;border-color:#D4507A;color:#fff}
+.swirl-input{display:grid;grid-template-columns:1fr 80px 32px;gap:6px;align-items:center;margin-bottom:8px}
+.menge-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#FFF0EA;border-radius:9px;font-size:.85rem;margin-bottom:6px}
+.menge-row .g{font-weight:700;color:#E8825A}
+.note{font-size:.75rem;color:#A05040;font-style:italic;padding:8px 0}
+.chip-hint{font-size:.72rem;color:#A05040;margin-bottom:8px}
+
+/* BOTTOM NAV */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1.5px solid #F5C4B0;padding:11px 20px;display:flex;gap:10px;z-index:100}
+.btn-back{flex:1;padding:13px;border:2px solid #F5C4B0;border-radius:12px;background:none;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;color:#8B4030;cursor:pointer}
+.btn-next{flex:2;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#E8825A,#D4507A);color:#fff;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="page-hdr">
+  <div class="logo">cousins</div>
+  <div class="page-lbl" id="pageLbl">Produktion</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPage('produktion')">Produktion</button>
+  <button class="tab" onclick="showPage('builder')">Rezept Builder</button>
+</div>
+
+<!-- ══ PRODUKTION PAGE ══ -->
+<div class="page active" id="page-produktion" style="padding:16px 20px">
+
+  <div style="font-size:1rem;font-weight:700;margin-bottom:4px">Produktionstag planen</div>
+  <div style="font-size:.8rem;color:#A05040;margin-bottom:16px">Rezepte wählen, kg eingeben → Bestellliste</div>
+
+  <!-- Filter -->
+  <div class="filter-row">
+    <button class="fbtn active" onclick="setFilter('alle',this)">Alle</button>
+    <button class="fbtn" onclick="setFilter('milcheis',this)">Milcheis</button>
+    <button class="fbtn" onclick="setFilter('sorbet',this)">Sorbet</button>
+    <button class="fbtn" onclick="setFilter('softeis',this)">Softeis</button>
+  </div>
+
+  <!-- Recipe cards -->
+  <div class="rez-grid" id="rezGrid"></div>
+
+  <!-- Selected summary -->
+  <div id="selSummary" style="display:none">
+    <div class="card">
+      <div class="card-ttl">Ausgewählt</div>
+      <div id="selList"></div>
+      <div class="total-box" id="totalBox">
+        <div class="big" id="totalKg">0 kg</div>
+        <div class="sub" id="totalCost">Rohstoffkosten: 0.00 EUR</div>
+      </div>
+      <button class="copy-btn" onclick="copyBestellung()">Bestellliste kopieren</button>
+      <button class="copy-btn sec" onclick="copyProduktion()">Produktionsplan kopieren</button>
+    </div>
+
+    <!-- Bestellliste -->
+    <div class="card">
+      <div class="card-ttl">Bestellliste</div>
+      <div id="bestellliste"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BUILDER PAGE ══ -->
+<div class="page" id="page-builder">
+  <div class="prog" id="prog">
+    <div class="pd active" id="p0"></div>
+    <div class="pd" id="p1"></div>
+    <div class="pd" id="p2"></div>
+    <div class="pd" id="p3"></div>
+    <div class="pd" id="p4"></div>
+  </div>
+
+  <div style="padding:16px 20px">
+
+  <!-- STEP 1 -->
+  <div class="step active" id="s1">
+    <div class="step-ttl">Neues Rezept</div>
+    <div class="step-sub">Name und Typ wählen</div>
+    <div class="card">
+      <div class="card-ttl">Name</div>
+      <input type="text" id="rName" placeholder="z.B. Tahini Honig Karamell..." autocomplete="off">
+    </div>
+    <div class="card">
+      <div class="card-ttl">Typ</div>
+      <div class="type-grid">
+        <div class="type-btn sel" onclick="selTyp('milcheis',this)">
+          <div class="ico">🥛</div><div class="lbl">Milcheis</div><div class="sub">mit Milch / Sahne</div>
+        </div>
+        <div class="type-btn" onclick="selTyp('sorbet',this)">
+          <div class="ico">🍓</div><div class="lbl">Sorbet</div><div class="sub">Frucht / Wasser</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-ttl">Ansatz</div>
+      <label>Batch-Grösse (g)</label>
+      <input type="number" id="ansatz" value="1000" min="100" step="100">
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" id="s2">
+    <div class="step-ttl" id="s2ttl">Basis</div>
+    <div class="step-sub" id="s2sub">Hauptbestandteile</div>
+    <div class="card">
+      <div class="sec-hdr" id="basisHdr">Milch & Rahm</div>
+      <div class="chip-hint">Zutat wählen + Prozent eingeben</div>
+      <div class="ir-col"><span>Zutat</span><span>%</span><span></span></div>
+      <div id="rows-basis"></div>
+      <button class="add-btn" onclick="addRow('basis')">+ Zutat hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="sum-box" id="sumBox2"><div class="sum-lbl">Summe</div><div class="sum-num" id="sumNum2">0%</div></div>
+      <div class="bar-track"><div class="bar-fill" id="sumBar2" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" id="s3">
+    <div class="step-ttl">Zucker & Stabilisatoren</div>
+    <div class="step-sub">Süssung und Textur</div>
+    <div class="card">
+      <div class="sec-hdr">Zucker & Süsse</div>
+      <div class="chip-hint">Saccharose, Dextrose, Glucose Sirup...</div>
+      <div class="ir-col"><span>Zutat</span><span>%</span><span></span></div>
+      <div id="rows-zucker"></div>
+      <button class="add-btn" onclick="addRow('zucker')">+ Zutat hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="sec-hdr">Stabilisatoren</div>
+      <div class="chip-hint">JBK, Guarkernmehl, Xanthan — kleine Mengen!</div>
+      <div class="ir-col"><span>Zutat</span><span>%</span><span></span></div>
+      <div id="rows-stabi"></div>
+      <button class="add-btn" onclick="addRow('stabi')">+ Zutat hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="sum-box" id="sumBox3"><div class="sum-lbl">Summe gesamt</div><div class="sum-num" id="sumNum3">0%</div></div>
+      <div class="bar-track"><div class="bar-fill" id="sumBar3" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step" id="s4">
+    <div class="step-ttl">Aromen & Swirls</div>
+    <div class="step-sub">Geschmack und Extras</div>
+    <div class="card">
+      <div class="sec-hdr">Aromen & Extras</div>
+      <div class="ir-col"><span>Zutat</span><span>%</span><span></span></div>
+      <div id="rows-extra"></div>
+      <button class="add-btn" onclick="addRow('extra')">+ Zutat hinzufügen</button>
+    </div>
+    <div class="card">
+      <div class="sec-hdr">Swirls / Beilagen</div>
+      <div class="swirl-tags" id="swirlTags">
+        <div class="stag" onclick="togSwirl(this,'Karamell Swirl')">Karamell Swirl</div>
+        <div class="stag" onclick="togSwirl(this,'Tahini Swirl')">Tahini Swirl</div>
+        <div class="stag" onclick="togSwirl(this,'Frucht Kompott')">Frucht Kompott</div>
+        <div class="stag" onclick="togSwirl(this,'Sirup')">Sirup</div>
+        <div class="stag" onclick="togSwirl(this,'Crumble')">Crumble</div>
+        <div class="stag" onclick="togSwirl(this,'Sauce')">Sauce</div>
+        <div class="stag" onclick="togSwirl(this,'Praline')">Praline</div>
+        <div class="stag" onclick="togSwirl(this,'Schokolade')">Schokolade</div>
+      </div>
+      <div id="swirlRows"></div>
+      <button class="add-btn" onclick="addSwirl()">+ Eigenes Swirl</button>
+    </div>
+    <div class="card">
+      <div class="sum-box" id="sumBox4"><div class="sum-lbl">Summe gesamt</div><div class="sum-num" id="sumNum4">0%</div></div>
+      <div class="bar-track"><div class="bar-fill" id="sumBar4" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step" id="s5">
+    <div class="step-ttl">Bilanz & Mengen</div>
+    <div class="step-sub" id="bilSub">Ergebnis</div>
+    <div class="card">
+      <div class="card-ttl">Parameter</div>
+      <div class="bz-grid" id="bzGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-ttl">Mengenrechner</div>
+      <div style="margin-bottom:8px">
+        <label style="font-size:.72rem;color:#A05040;display:block;margin-bottom:5px">Anzahl Ansätze</label>
+        <input type="number" id="mAnsaetze" value="1" min="1" step="1" oninput="calcM()" inputmode="numeric" style="text-align:center;font-size:1.4rem;font-weight:700;color:#D4507A">
+      </div>
+      <div style="font-size:.75rem;color:#A05040;margin-bottom:12px;background:#FFF0EA;padding:8px 12px;border-radius:8px" id="ansaetzeLbl"></div>
+      <div id="mResults"></div>
+    </div>
+    <div class="card" id="swirlSummary" style="display:none">
+      <div class="card-ttl">Swirls & Beilagen</div>
+      <div id="swirlSumList"></div>
+    </div>
+    <div class="card">
+      <div class="card-ttl">Exportieren</div>
+      <button class="copy-btn" onclick="copyRez()">Rezept kopieren</button>
+      <button class="copy-btn sec" onclick="showEinkauf()">Einkaufsliste kopieren</button>
+    </div>
+  </div>
+
+  </div><!-- end padding -->
+
+  <!-- BOTTOM NAV (only for builder) -->
+  <div class="bnav" id="builderNav">
+    <button class="btn-back" id="btnB" onclick="prev()" style="display:none">Zurück</button>
+    <button class="btn-next" id="btnN" onclick="next()">Weiter</button>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const DB = {"Ananas Saft":{"fett":0.1,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":16.0,"h2o":84.0,"etoh":0.0,"fruc":3.0,"preis":3.0,"fpdf":0.107,"rs":0.095},"Cashewcreme":{"fett":72.0,"mtm":0.0,"sach":7.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0.07,"rs":0.07},"Dextrose":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":92.0,"h2o":8.0,"etoh":0.0,"fruc":0.0,"preis":2.7,"fpdf":1.9,"rs":0.56},"Durian":{"fett":5.0,"mtm":0.0,"sach":11.0,"lac":0.0,"fs":35.0,"h2o":65.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0.11,"rs":0.11},"Frischkäse":{"fett":33.0,"mtm":40.0,"sach":0.0,"lac":2.68,"fs":45.0,"h2o":55.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0.0268,"rs":0.004288},"Garum":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":1.0,"h2o":99.0,"etoh":0.0,"fruc":0.0,"preis":30.0,"fpdf":0,"rs":0},"Gewürzmix":{"fett":2.0,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":60.0,"h2o":40.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0.05,"rs":0.05},"Glucose Sirup":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":80.0,"h2o":20.0,"etoh":0.0,"fruc":0.0,"preis":1.6,"fpdf":0.64,"rs":0.4},"Granatapfel":{"fett":0.1,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":25.0,"h2o":75.0,"etoh":0.0,"fruc":5.0,"preis":4.0,"fpdf":0.145,"rs":0.125},"Granatapfelsaft":{"fett":0.0,"mtm":0.0,"sach":11.0,"lac":0.0,"fs":15.0,"h2o":85.0,"etoh":0.0,"fruc":7.0,"preis":5.0,"fpdf":0.243,"rs":0.215},"Guakernmehl":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0,"rs":0},"Hibiskusblüte":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":5.0,"h2o":95.0,"etoh":0.0,"fruc":0.0,"preis":20.0,"fpdf":0,"rs":0},"Hirtenkäse":{"fett":22.0,"mtm":44.0,"sach":0.0,"lac":3.12,"fs":47.0,"h2o":53.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0.0312,"rs":0.004992},"Honig":{"fett":0.0,"mtm":0.0,"sach":70.0,"lac":0.0,"fs":83.0,"h2o":17.0,"etoh":0.0,"fruc":41.0,"preis":10.0,"fpdf":1.479,"rs":1.315},"Honigmelone":{"fett":0.1,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":8.0,"h2o":92.0,"etoh":0.0,"fruc":6.0,"preis":2.0,"fpdf":0.164,"rs":0.14},"Joghurt 10%":{"fett":10.0,"mtm":14.0,"sach":0.0,"lac":3.6,"fs":25.0,"h2o":75.0,"etoh":0.0,"fruc":0.0,"preis":2.59,"fpdf":0.036,"rs":0.00576},"Johannesbrotkernmehl":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0,"rs":0},"Kaimac":{"fett":45.0,"mtm":5.0,"sach":0.0,"lac":2.2,"fs":60.0,"h2o":40.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0.022,"rs":0.00352},"Kokosmilch":{"fett":40.0,"mtm":0.0,"sach":6.0,"lac":0.0,"fs":58.0,"h2o":42.0,"etoh":0.0,"fruc":3.0,"preis":2.5,"fpdf":0.117,"rs":0.105},"Kondensmilch":{"fett":8.0,"mtm":20.0,"sach":4.2,"lac":4.14,"fs":70.0,"h2o":30.0,"etoh":0.0,"fruc":0.0,"preis":2.5,"fpdf":0.0414,"rs":0.0414},"Limettenblätter":{"fett":0.5,"mtm":0.0,"sach":0.2,"lac":0.0,"fs":25.0,"h2o":75.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0.002,"rs":0.002},"Limettensaft":{"fett":0.1,"mtm":0.0,"sach":1.0,"lac":0.0,"fs":10.4,"h2o":89.6,"etoh":0.0,"fruc":1.5,"preis":4.0,"fpdf":0.0385,"rs":0.0325},"Limettenzeste":{"fett":5.0,"mtm":0.0,"sach":0.5,"lac":0.0,"fs":87.5,"h2o":12.5,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0.005,"rs":0.005},"Magermilchpulver":{"fett":0.0,"mtm":97.0,"sach":0.0,"lac":52.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":5.5,"fpdf":0.52,"rs":0.0832},"Mango Püree":{"fett":0.3,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":18.0,"h2o":82.0,"etoh":0.0,"fruc":6.0,"preis":5.0,"fpdf":0.164,"rs":0.14},"Milch":{"fett":3.8,"mtm":8.658,"sach":0.0,"lac":4.329,"fs":12.458,"h2o":87.542,"etoh":0.0,"fruc":0.0,"preis":1.85,"fpdf":0.04329,"rs":0.006926},"Nelke":{"fett":13.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":94.0,"h2o":6.0,"etoh":0.0,"fruc":0.0,"preis":20.0,"fpdf":0,"rs":0},"Olivenöl":{"fett":99.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0,"rs":0},"Pandan Extrakt":{"fett":0.5,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":8.0,"h2o":92.0,"etoh":0.0,"fruc":0.0,"preis":25.0,"fpdf":0,"rs":0},"Raki":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":0.0,"h2o":55.0,"etoh":45.0,"fruc":0.0,"preis":15.0,"fpdf":3.33,"rs":0},"Rapsöl":{"fett":100.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":1.7,"fpdf":0,"rs":0},"Sahne":{"fett":30.0,"mtm":6.3,"sach":0.0,"lac":3.15,"fs":36.3,"h2o":63.7,"etoh":0.0,"fruc":0.0,"preis":3.0,"fpdf":0.0315,"rs":0.00504},"Sahne 32%":{"fett":32.0,"mtm":6.0,"sach":0.0,"lac":3.06,"fs":38.0,"h2o":64.0,"etoh":0.0,"fruc":0.0,"preis":3.8,"fpdf":0.0306,"rs":0.004896},"Sahne 35%":{"fett":35.0,"mtm":5.5,"sach":0.0,"lac":2.8,"fs":40.0,"h2o":60.0,"etoh":0.0,"fruc":0.0,"preis":3.8,"fpdf":0.028,"rs":0.00448},"Salz":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":99.2,"h2o":0.8,"etoh":0.0,"fruc":0.0,"preis":0.3,"fpdf":5.9,"rs":0},"Saure Kirschen Saft":{"fett":0.0,"mtm":0.0,"sach":8.0,"lac":0.0,"fs":12.0,"h2o":88.0,"etoh":0.0,"fruc":1.5,"preis":2.5,"fpdf":0.1085,"rs":0.1025},"Saure Kirschen ganz":{"fett":0.0,"mtm":0.0,"sach":7.0,"lac":0.0,"fs":18.0,"h2o":82.0,"etoh":0.0,"fruc":5.0,"preis":9.99,"fpdf":0.165,"rs":0.145},"Seidentofu":{"fett":0.5,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":21.0,"h2o":79.0,"etoh":0.0,"fruc":0.0,"preis":4.0,"fpdf":0,"rs":0},"Soja Granulat":{"fett":11.0,"mtm":0.0,"sach":7.7,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0.077,"rs":0.077},"Soja Milch":{"fett":2.2,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":0.0,"preis":1.5,"fpdf":0,"rs":0},"Tahini":{"fett":62.8,"mtm":0.0,"sach":1.0,"lac":0.0,"fs":98.0,"h2o":2.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0.01,"rs":0.01},"Tamarinde":{"fett":0.5,"mtm":0.0,"sach":30.0,"lac":0.0,"fs":70.0,"h2o":30.0,"etoh":0.0,"fruc":5.0,"preis":6.0,"fpdf":0.395,"rs":0.375},"Tapiokastärke":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":3.5,"fpdf":0,"rs":0},"Tomaten":{"fett":0.2,"mtm":0.0,"sach":2.0,"lac":0.0,"fs":6.0,"h2o":94.0,"etoh":0.0,"fruc":1.0,"preis":2.0,"fpdf":0.039,"rs":0.035},"Vanillepaste":{"fett":0.0,"mtm":0.0,"sach":69.0,"lac":0.0,"fs":75.0,"h2o":25.0,"etoh":0.0,"fruc":0.0,"preis":80.0,"fpdf":0.69,"rs":0.69},"Vanilleschote":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":25.0,"h2o":75.0,"etoh":0.0,"fruc":0.0,"preis":300.0,"fpdf":0,"rs":0},"Wasser":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":0.0,"h2o":100.0,"etoh":0.0,"fruc":0.0,"preis":0.0,"fpdf":0,"rs":0},"Ziegenmilch":{"fett":3.0,"mtm":8.73,"sach":0.0,"lac":4.365,"fs":11.73,"h2o":88.27,"etoh":0.0,"fruc":0.0,"preis":3.55,"fpdf":0.04365,"rs":0.006984},"Zimt":{"fett":1.2,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":89.0,"h2o":11.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0,"rs":0},"Zitronensaft":{"fett":0.1,"mtm":0.0,"sach":1.0,"lac":0.0,"fs":10.4,"h2o":89.6,"etoh":0.0,"fruc":1.0,"preis":3.0,"fpdf":0.029,"rs":0.025},"Zucker":{"fett":0.0,"mtm":0.0,"sach":100.0,"lac":0.0,"fs":99.925,"h2o":0.075,"etoh":0.0,"fruc":0.0,"preis":1.2,"fpdf":1.0,"rs":1.0},"Agar Agar":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":30.0,"fpdf":0,"rs":0},"Agavensirup":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":76.0,"h2o":24.0,"etoh":0.0,"fruc":55.0,"preis":8.0,"fpdf":1.045,"rs":0.825},"Ahornsirup":{"fett":0.0,"mtm":0.0,"sach":60.0,"lac":0.0,"fs":68.0,"h2o":32.0,"etoh":0.0,"fruc":2.0,"preis":5.0,"fpdf":0.638,"rs":0.63},"Apfel":{"fett":0.2,"mtm":0.0,"sach":2.5,"lac":0.0,"fs":14.0,"h2o":86.0,"etoh":0.0,"fruc":6.0,"preis":2.0,"fpdf":0.139,"rs":0.115},"Aprikose Püree":{"fett":0.1,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":12.0,"h2o":88.0,"etoh":0.0,"fruc":2.0,"preis":6.0,"fpdf":0.088,"rs":0.08},"Banane":{"fett":0.3,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":23.0,"h2o":77.0,"etoh":0.0,"fruc":5.0,"preis":2.0,"fpdf":0.145,"rs":0.125},"Birne":{"fett":0.1,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":15.0,"h2o":85.0,"etoh":0.0,"fruc":6.5,"preis":3.0,"fpdf":0.1235,"rs":0.0975},"Blaubeeren":{"fett":0.3,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":14.0,"h2o":86.0,"etoh":0.0,"fruc":5.0,"preis":6.0,"fpdf":0.095,"rs":0.075},"Brauner Zucker":{"fett":0.0,"mtm":0.0,"sach":97.0,"lac":0.0,"fs":98.0,"h2o":2.0,"etoh":0.0,"fruc":0.0,"preis":1.5,"fpdf":0.97,"rs":0.97},"Brombeeren":{"fett":0.5,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":13.0,"h2o":87.0,"etoh":0.0,"fruc":3.0,"preis":7.0,"fpdf":0.057,"rs":0.045},"Butter":{"fett":84.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":84.0,"h2o":16.0,"etoh":0.0,"fruc":0.0,"preis":7.0,"fpdf":0,"rs":0},"Buttermilch":{"fett":0.5,"mtm":0.0,"sach":0.0,"lac":4.0,"fs":9.0,"h2o":91.0,"etoh":0.0,"fruc":0.0,"preis":1.2,"fpdf":0.04,"rs":0.0064},"Creme fraiche":{"fett":30.0,"mtm":0.0,"sach":0.0,"lac":2.5,"fs":33.0,"h2o":67.0,"etoh":0.0,"fruc":0.0,"preis":4.0,"fpdf":0.025,"rs":0.004},"Eigelb":{"fett":30.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":52.0,"h2o":48.0,"etoh":0.0,"fruc":0.0,"preis":6.0,"fpdf":0,"rs":0},"Eiweiß":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":13.0,"h2o":87.0,"etoh":0.0,"fruc":0.0,"preis":3.0,"fpdf":0,"rs":0},"Erdnussbutter":{"fett":50.0,"mtm":0.0,"sach":3.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0.03,"rs":0.03},"Essig":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":5.0,"h2o":95.0,"etoh":0.0,"fruc":0.0,"preis":2.0,"fpdf":0,"rs":0},"Feigen":{"fett":0.3,"mtm":0.0,"sach":16.0,"lac":0.0,"fs":21.0,"h2o":79.0,"etoh":0.0,"fruc":2.0,"preis":4.0,"fpdf":0.198,"rs":0.19},"Glukosepulver":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":4.0,"fpdf":0.776,"rs":0.485},"Hafermilch":{"fett":1.5,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":0.0,"preis":1.8,"fpdf":0,"rs":0},"Haselnusspaste":{"fett":61.0,"mtm":0.0,"sach":3.5,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0.035,"rs":0.035},"Himbeeren":{"fett":0.3,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":3.5,"preis":8.0,"fpdf":0.0665,"rs":0.0525},"Inulin":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0,"rs":0},"Kakaopulver":{"fett":11.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":96.0,"h2o":4.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0,"rs":0},"Kardamom":{"fett":7.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":96.0,"h2o":4.0,"etoh":0.0,"fruc":0.0,"preis":20.0,"fpdf":0,"rs":0},"Kirschen":{"fett":0.2,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":16.0,"h2o":84.0,"etoh":0.0,"fruc":6.0,"preis":5.0,"fpdf":0.114,"rs":0.09},"Kokosfett":{"fett":99.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":6.0,"fpdf":0,"rs":0},"Kokosmilch light":{"fett":5.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":8.0,"h2o":92.0,"etoh":0.0,"fruc":0.0,"preis":2.0,"fpdf":0,"rs":0},"Kokosnuss Püree":{"fett":20.0,"mtm":0.0,"sach":3.0,"lac":0.0,"fs":28.0,"h2o":72.0,"etoh":0.0,"fruc":1.0,"preis":8.0,"fpdf":0.049,"rs":0.045},"Kokosraspeln":{"fett":62.0,"mtm":0.0,"sach":6.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0.06,"rs":0.06},"Kurkuma":{"fett":3.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":94.0,"h2o":6.0,"etoh":0.0,"fruc":0.0,"preis":20.0,"fpdf":0,"rs":0},"Lavendelblüten":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":25.0,"fpdf":0,"rs":0},"Lecithin":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":98.0,"h2o":2.0,"etoh":0.0,"fruc":0.0,"preis":18.0,"fpdf":0,"rs":0},"Maisstärke":{"fett":0.5,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":88.0,"h2o":12.0,"etoh":0.0,"fruc":0.0,"preis":2.0,"fpdf":0,"rs":0},"Mandelmehl":{"fett":50.0,"mtm":0.0,"sach":2.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":14.0,"fpdf":0.02,"rs":0.02},"Mandelmilch":{"fett":1.1,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":6.0,"h2o":94.0,"etoh":0.0,"fruc":0.0,"preis":3.5,"fpdf":0,"rs":0},"Maracuja Püree":{"fett":0.4,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":15.0,"h2o":85.0,"etoh":0.0,"fruc":4.0,"preis":7.0,"fpdf":0.076,"rs":0.06},"Mascarpone":{"fett":41.0,"mtm":0.0,"sach":0.0,"lac":2.0,"fs":44.0,"h2o":56.0,"etoh":0.0,"fruc":0.0,"preis":6.0,"fpdf":0.02,"rs":0.0032},"Matcha":{"fett":5.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":60.0,"fpdf":0,"rs":0},"Meersalzflocken":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":99.0,"h2o":1.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0,"rs":0},"Miso":{"fett":6.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":48.0,"h2o":52.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0,"rs":0},"Orangenblütenwasser":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":1.0,"h2o":99.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0,"rs":0},"Orangenpüree":{"fett":0.2,"mtm":0.0,"sach":9.0,"lac":0.0,"fs":12.0,"h2o":88.0,"etoh":0.0,"fruc":2.5,"preis":4.0,"fpdf":0.1375,"rs":0.1275},"Orangenzeste":{"fett":0.3,"mtm":0.0,"sach":3.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":1.5,"preis":4.0,"fpdf":0.0585,"rs":0.0525},"Pektin":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":20.0,"fpdf":0,"rs":0},"Pfirsich Püree":{"fett":0.1,"mtm":0.0,"sach":6.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":1.5,"preis":6.0,"fpdf":0.0885,"rs":0.0825},"Pflaume":{"fett":0.3,"mtm":0.0,"sach":3.0,"lac":0.0,"fs":14.0,"h2o":86.0,"etoh":0.0,"fruc":5.0,"preis":3.0,"fpdf":0.125,"rs":0.105},"Pistazienpaste":{"fett":55.0,"mtm":0.0,"sach":5.0,"lac":0.0,"fs":96.0,"h2o":4.0,"etoh":0.0,"fruc":0.0,"preis":35.0,"fpdf":0.05,"rs":0.05},"Puderzucker":{"fett":0.0,"mtm":0.0,"sach":99.0,"lac":0.0,"fs":99.0,"h2o":1.0,"etoh":0.0,"fruc":0.0,"preis":1.2,"fpdf":0.99,"rs":0.99},"Ricotta":{"fett":11.0,"mtm":0.0,"sach":0.0,"lac":3.0,"fs":18.0,"h2o":82.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0.03,"rs":0.0048},"Rosenblüten":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":30.0,"fpdf":0,"rs":0},"Rosenwasser":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":1.0,"h2o":99.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0,"rs":0},"Safran":{"fett":6.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":500.0,"fpdf":0,"rs":0},"Sauerrahm":{"fett":10.0,"mtm":0.0,"sach":0.0,"lac":3.0,"fs":14.0,"h2o":86.0,"etoh":0.0,"fruc":0.0,"preis":2.5,"fpdf":0.03,"rs":0.0048},"Schwarzes Sesam":{"fett":48.0,"mtm":0.0,"sach":0.5,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0.005,"rs":0.005},"Tahin (hell)":{"fett":55.0,"mtm":0.0,"sach":1.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":9.0,"fpdf":0.01,"rs":0.01},"Tonkabohne":{"fett":20.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":80.0,"fpdf":0,"rs":0},"Trehalose":{"fett":0.0,"mtm":0.0,"sach":99.0,"lac":0.0,"fs":99.0,"h2o":1.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0.4455,"rs":0.4455},"Walnusscreme":{"fett":65.0,"mtm":0.0,"sach":2.0,"lac":0.0,"fs":96.0,"h2o":4.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0.02,"rs":0.02},"Wassermelone":{"fett":0.2,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":8.0,"h2o":92.0,"etoh":0.0,"fruc":3.5,"preis":2.0,"fpdf":0.0665,"rs":0.0525},"Xanthan":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":25.0,"fpdf":0,"rs":0},"Ziegenmilch vollfett":{"fett":3.5,"mtm":0.0,"sach":0.0,"lac":4.5,"fs":13.0,"h2o":87.0,"etoh":0.0,"fruc":0.0,"preis":3.5,"fpdf":0.045,"rs":0.0072},"Zitronenpüree":{"fett":0.3,"mtm":0.0,"sach":2.5,"lac":0.0,"fs":10.0,"h2o":90.0,"etoh":0.0,"fruc":1.0,"preis":4.0,"fpdf":0.044,"rs":0.04},"Zitronenzeste":{"fett":0.3,"mtm":0.0,"sach":2.5,"lac":0.0,"fs":10.0,"h2o":90.0,"etoh":0.0,"fruc":1.0,"preis":5.0,"fpdf":0.044,"rs":0.04},"Reismilch":{"fett":1.3,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":0.0,"preis":1.2,"fpdf":0,"rs":0},"Malz":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":100.0,"h2o":0.0,"etoh":0.0,"fruc":0.0,"preis":25.5,"fpdf":0,"rs":0},"Weisser Pfirsich":{"fett":0.1,"mtm":0.0,"sach":6.0,"lac":0.0,"fs":11.0,"h2o":89.0,"etoh":0.0,"fruc":1.5,"preis":4.0,"fpdf":0.00885,"rs":0.00825},"Erdbeeren":{"fett":0.3,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":9.0,"h2o":91.0,"etoh":0.0,"fruc":4.5,"preis":5.0,"fpdf":0,"rs":0},"Tortilla Chips":{"fett":24.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":97.0,"h2o":3.0,"etoh":0.0,"fruc":0.0,"preis":4.0,"fpdf":0,"rs":0},"Gochujangkaramell":{"fett":29.6,"mtm":0.0,"sach":8.0,"lac":0.0,"fs":68.2,"h2o":31.8,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0.319,"rs":0.319},"Gochujang":{"fett":4.0,"mtm":0.0,"sach":15.0,"lac":0.0,"fs":35.0,"h2o":65.0,"etoh":0.0,"fruc":3.0,"preis":7.0,"fpdf":0.207,"rs":0.195},"Estragon":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":92.0,"h2o":8.0,"etoh":0.0,"fruc":0.0,"preis":15.0,"fpdf":0,"rs":0},"Anis":{"fett":6.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":95.0,"h2o":5.0,"etoh":0.0,"fruc":0.0,"preis":12.0,"fpdf":0,"rs":0},"Zitronensäure":{"fett":0.0,"mtm":0.0,"sach":0.0,"lac":0.0,"fs":99.0,"h2o":1.0,"etoh":0.0,"fruc":0.0,"preis":5.0,"fpdf":0,"rs":0},"Croissant":{"fett":18.0,"mtm":0.0,"sach":6.0,"lac":0.0,"fs":62.0,"h2o":38.0,"etoh":0.0,"fruc":0.0,"preis":8.0,"fpdf":0.06,"rs":0.06}};
+const CATS = = {
+  "Milch & Rahm":["Milch","Sahne","Sahne 32%","Sahne 35%","Magermilchpulver","Joghurt 10%","Ziegenmilch","Ziegenmilch vollfett","Kondensmilch","Buttermilch","Sauerrahm","Creme fraiche","Mascarpone","Ricotta","Kaimac","Frischkäse","Hirtenkäse","Soja Milch","Hafermilch","Mandelmilch","Kokosmilch","Kokosmilch light","Reismilch"],
+  "Zucker & Süsse":["Zucker","Dextrose","Glucose Sirup","Trehalose","Honig","Ahornsirup","Agavensirup","Brauner Zucker","Puderzucker","Glukosepulver","Vanillepaste","Malz"],
+  "Stabilisatoren":["Johannesbrotkernmehl","Guakernmehl","Xanthan","Inulin","Pektin","Agar Agar","Lecithin","Maisstärke","Tapiokastärke"],
+  "Früchte & Pürees":["Mango Püree","Erdbeeren","Himbeeren","Blaubeeren","Brombeeren","Kirschen","Maracuja Püree","Pfirsich Püree","Aprikose Püree","Zitronenpüree","Orangenpüree","Feigen","Birne","Apfel","Pflaume","Wassermelone","Kokosnuss Püree","Banane","Weisser Pfirsich","Granatapfel","Granatapfelsaft","Honigmelone","Ananas Saft","Saure Kirschen Saft","Saure Kirschen ganz","Tomaten","Zitronensaft","Limettensaft"],
+  "Nüsse & Pasten":["Tahini","Tahin (hell)","Haselnusspaste","Mandelmehl","Pistazienpaste","Erdnussbutter","Walnusscreme","Cashewcreme","Kokosfett","Kokosraspeln","Schwarzes Sesam","Durian","Kakaopulver"],
+  "Gewürze & Aromen":["Salz","Meersalzflocken","Vanilleschote","Zimt","Kardamom","Safran","Tonkabohne","Matcha","Kurkuma","Rosenblüten","Lavendelblüten","Nelke","Zitronenzeste","Orangenzeste","Limettenzeste","Limettenblätter","Pandan Extrakt","Rosenwasser","Orangenblütenwasser","Hibiskusblüte","Gewürzmix","Anis","Estragon","Zitronensäure"],
+  "Öle & Fette":["Olivenöl","Rapsöl","Butter","Eigelb","Eiweiß"],
+  "Sonstiges":["Wasser","Seidentofu","Soja Granulat","Garum","Miso","Raki","Tamarinde","Essig","Gochujang","Gochujangkaramell","Tortilla Chips","Croissant"]
+};
+
+const TARGETS = {
+  milcheis:{fett:[10,15],mtm:[11,13],sach:[7,9],fs:[35,45],h2o:[55,65],fpdf:[25,29],rs:[11,13]},
+  sorbet:{sach:[28,35],fs:[30,40],h2o:[60,70],fpdf:[25,32],rs:[16,22]}
+};
+
+let step=1, typ='milcheis', rows={basis:[],zucker:[],stabi:[],extra:[]}, swirls=[], rowId=0;
+
+function buildSelect(sec){
+  const pref = sec==='basis'?(typ==='milcheis'?'Milch & Rahm':'Früchte & Pürees'):
+    sec==='zucker'?'Zucker & Süsse': sec==='stabi'?'Stabilisatoren':'';
+  let h='<option value="">-- Zutat --</option>';
+  if(pref && CATS[pref]){
+    h+=`<optgroup label="${pref}">`;
+    CATS[pref].forEach(n=>{ if(DB[n]) h+=`<option>${n}</option>`; });
+    h+='</optgroup>';
+  }
+  Object.keys(CATS).forEach(cat=>{
+    if(cat!==pref){
+      h+=`<optgroup label="${cat}">`;
+      CATS[cat].forEach(n=>{ if(DB[n]) h+=`<option>${n}</option>`; });
+      h+='</optgroup>';
+    }
+  });
+  return h;
+}
+
+function addRow(sec){
+  const id=++rowId; rows[sec].push(id);
+  const d=document.createElement('div');
+  d.className='ir'; d.id='r'+id;
+  d.innerHTML=`<select id="n${id}" onchange="updSum()">${buildSelect(sec)}</select><input type="number" id="p${id}" placeholder="%" min="0" max="100" step="0.1" oninput="updSum()" inputmode="decimal"><button class="del-btn" onclick="delRow(${id},'${sec}')">×</button>`;
+  document.getElementById('rows-'+sec).appendChild(d);
+}
+
+function delRow(id,sec){
+  rows[sec]=rows[sec].filter(x=>x!==id);
+  document.getElementById('r'+id)?.remove();
+  updSum();
+}
+
+function getAllIng(){
+  const r=[];
+  Object.values(rows).flat().forEach(id=>{
+    const sel=document.getElementById('n'+id);
+    const inp=document.getElementById('p'+id);
+    if(!sel||!inp) return;
+    const n=sel.value.trim();
+    const p=parseFloat(inp.value);
+    if(n && n!=='-- Zutat --' && DB[n] && p>0) r.push({name:n,pct:p});
+  });
+  return r;
+}
+
+function updSum(){
+  let t=0;
+  getAllIng().forEach(x=>t+=x.pct);
+  t=Math.round(t*10)/10;
+  ['2','3','4'].forEach(n=>{
+    const sn=document.getElementById('sumNum'+n);
+    const sb=document.getElementById('sumBar'+n);
+    const sb2=document.getElementById('sumBox'+n);
+    if(!sn) return;
+    sn.textContent=t.toFixed(1)+'%';
+    if(sb){sb.style.width=Math.min(100,t)+'%'; sb.className='bar-fill'+(t>=95&&t<=102?' ok':'');}
+    if(sb2){sb2.className='sum-box'+(t>=95&&t<=102?' ok':t>0?' warn':'');}
+  });
+}
+
+function selTyp(t,el){
+  typ=t;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('basisHdr').textContent=t==='milcheis'?'Milch & Rahm':'Früchte & Pürees';
+  document.getElementById('s2ttl').textContent=t==='milcheis'?'Basis':'Fruchtbasis';
+  document.getElementById('s2sub').textContent=t==='milcheis'?'Milch, Sahne, Joghurt — der Hauptanteil':'Fruchtpüree, Wasser — Basis des Sorbets';
+  rows.basis.forEach(id=>{
+    const sel=document.getElementById('n'+id);
+    if(sel){ const v=sel.value; sel.innerHTML=buildSelect('basis'); sel.value=v; }
+  });
+}
+
+function togSwirl(el,name){
+  el.classList.toggle('sel');
+  if(el.classList.contains('sel')){ if(!swirls.includes(name)) swirls.push(name); }
+  else { swirls=swirls.filter(s=>s!==name); }
+}
+
+function addSwirl(){
+  const id=++rowId;
+  const d=document.createElement('div');
+  d.className='swirl-input'; d.id='sw'+id;
+  d.innerHTML=`<input type="text" id="swn${id}" placeholder="Name des Swirls..." style="font-size:.82rem"><input type="text" id="swq${id}" placeholder="Menge" style="font-size:.82rem"><button class="del-btn" onclick="this.parentNode.remove()">×</button>`;
+  document.getElementById('swirlRows').appendChild(d);
+}
+
+function calcBilanz(){
+  const ing=getAllIng();
+  const b={fett:0,mtm:0,sach:0,lac:0,fs:0,h2o:0,fpdf:0,rs:0};
+  ing.forEach(x=>{
+    const d=DB[x.name]; if(!d) return;
+    b.fett+=d.fett*x.pct/100; b.mtm+=d.mtm*x.pct/100;
+    b.sach+=d.sach*x.pct/100; b.lac+=d.lac*x.pct/100;
+    b.fs+=d.fs*x.pct/100;     b.h2o+=d.h2o*x.pct/100;
+    b.fpdf+=d.fpdf*x.pct;     b.rs+=d.rs*x.pct;
+  });
+  return b;
+}
+
+function getSwirlList(){
+  const custom=[];
+  document.querySelectorAll('[id^=swn]').forEach(el=>{
+    const n=el.value.trim();
+    const q=document.getElementById('swq'+el.id.slice(3))?.value.trim();
+    if(n) custom.push({name:n,qty:q||''});
+  });
+  return [...swirls.map(s=>({name:s,qty:''})),...custom];
+}
+
+function renderBilanz(){
+  const b=calcBilanz();
+  const t=TARGETS[typ];
+  const params=typ==='milcheis'
+    ?[{k:'fett',l:'Fett %'},{k:'mtm',l:'MTM %'},{k:'sach',l:'Saccharose %'},{k:'fs',l:'Feststoffe %'},{k:'h2o',l:'Wasser %'},{k:'fpdf',l:'FPDF'},{k:'rs',l:'RS'}]
+    :[{k:'sach',l:'Saccharose %'},{k:'fs',l:'Feststoffe %'},{k:'h2o',l:'Wasser %'},{k:'fpdf',l:'FPDF'},{k:'rs',l:'RS'}];
+  let allOk=true;
+  document.getElementById('bzGrid').innerHTML=params.map(p=>{
+    const v=b[p.k], r=t[p.k];
+    let cls='neutral',tgt='';
+    if(r){ const ok=v>=r[0]&&v<=r[1]; cls=ok?'ok':'warn'; if(!ok) allOk=false; tgt='Ziel: '+r[0]+'–'+r[1]; }
+    return '<div class="bz '+cls+'"><div class="val">'+v.toFixed(1)+'</div><div class="lbl">'+p.l+'</div><div class="tgt">'+tgt+'</div></div>';
+  }).join('');
+  const sub=document.getElementById('bilSub');
+  sub.textContent=allOk?'Alles im Zielbereich!':'Einige Werte ausserhalb — anpassen?';
+  sub.style.color=allOk?'#2E7D32':'#BF360C';
+  const allSwirls=getSwirlList();
+  const sCard=document.getElementById('swirlSummary');
+  if(allSwirls.length>0){
+    sCard.style.display='block';
+    document.getElementById('swirlSumList').innerHTML=allSwirls.map(s=>'<div class="menge-row"><span>'+s.name+'</span><span class="g">'+(s.qty||'—')+'</span></div>').join('');
+  } else sCard.style.display='none';
+  calcM();
+}
+
+function calcM(){
+  const n=parseInt(document.getElementById('mAnsaetze')?.value)||1;
+  const ansatz=parseFloat(document.getElementById('ansatz').value)||1000;
+  const totalG=n*ansatz;
+  const ing=getAllIng();
+  const lbl=document.getElementById('ansaetzeLbl');
+  if(lbl) lbl.textContent=n+' Ansatz/Ansätze × '+ansatz+'g = '+(totalG/1000).toFixed(2)+' kg total';
+  const res=document.getElementById('mResults');
+  if(!res) return;
+  res.innerHTML=ing.map(x=>{
+    const g=Math.round(x.pct/100*totalG);
+    return '<div class="menge-row"><span>'+x.name+'</span><span class="g">'+(g>=1000?(g/1000).toFixed(3)+' kg':g+'g')+'</span></div>';
+  }).join('');
+}
+
+function buildTxt(einkauf){
+  const n=parseInt(document.getElementById('mAnsaetze')?.value)||1;
+  const ansatz=parseFloat(document.getElementById('ansatz').value)||1000;
+  const totalG=n*ansatz;
+  const ing=getAllIng();
+  const name=document.getElementById('rName').value||'Rezept';
+  const allSwirls=getSwirlList();
+  const b=calcBilanz();
+  let txt=einkauf?'EINKAUFSLISTE — ':'COUSINS REZEPT — ';
+  txt+=name.toUpperCase()+'\n';
+  txt+=n+' Ansatz/Ansätze × '+ansatz+'g = '+(totalG/1000).toFixed(2)+' kg\n\n';
+  if(!einkauf){
+    txt+='ZUTATEN (pro Ansatz):\n';
+    ing.forEach(x=>{
+      const g=Math.round(x.pct/100*ansatz);
+      txt+='  '+x.pct+'% '+x.name+'  ('+(g>=1000?(g/1000).toFixed(2)+'kg':g+'g')+ ')\n';
+    });
+  } else {
+    txt+='EINKAUF (für '+n+' Ansätze):\n';
+    ing.forEach(x=>{
+      const g=Math.round(x.pct/100*totalG);
+      const disp=g>=1000?(g/1000).toFixed(3)+' kg':g+' g';
+      txt+=x.name.padEnd(28,' ')+disp+'\n';
+    });
+  }
+  if(allSwirls.length){ txt+='\nSWIRLS:\n'; allSwirls.forEach(s=>txt+=s.name+(s.qty?' ('+s.qty+')':'')+'\n'); }
+  txt+='\nBILANZ:\n  FPDF '+b.fpdf.toFixed(1)+' | RS '+b.rs.toFixed(1)+'\n';
+  txt+='  Fett '+b.fett.toFixed(1)+'% | Saccharose '+b.sach.toFixed(1)+'% | Feststoffe '+b.fs.toFixed(1)+'%\n';
+  return txt;
+}
+
+function copyRez(){ const t=buildTxt(false); navigator.clipboard?.writeText(t).then(()=>alert('Rezept kopiert!')).catch(()=>prompt('Rezept:',t)); }
+function showEinkauf(){ const t=buildTxt(true); navigator.clipboard?.writeText(t).then(()=>alert('Einkaufsliste kopiert!')).catch(()=>prompt('Liste:',t)); }
+
+function prev(){if(step>1)go(step-1)}
+function next(){if(step===5)return; if(step===4)renderBilanz(); go(step+1)}
+
+function go(n){
+  document.getElementById('s'+step).classList.remove('active');
+  step=n;
+  document.getElementById('s'+n).classList.add('active');
+  document.getElementById('stepLbl').textContent='Schritt '+n+' / 5';
+  document.getElementById('btnB').style.display=n>1?'block':'none';
+  document.getElementById('btnN').textContent=n===5?'Fertig':'Weiter';
+  for(let i=0;i<5;i++) document.getElementById('p'+i).className='pd'+(i+1<n?' done':i+1===n?' active':'');
+  window.scrollTo(0,0);
+  if(n===5) renderBilanz();
+}
+
+['basis','zucker','stabi','extra'].forEach(s=>addRow(s));
+</script>
+</body>
+</html>};
+const CATS = {"Milch & Rahm":["Milch","Sahne","Sahne 32%","Sahne 35%","Magermilchpulver","Joghurt 10%","Ziegenmilch","Ziegenmilch vollfett","Kondensmilch","Buttermilch","Sauerrahm","Creme fraiche","Mascarpone","Ricotta","Kaimac","Frischkäse","Hirtenkäse","Soja Milch","Hafermilch","Mandelmilch","Kokosmilch","Kokosmilch light","Reismilch"],
+  "Zucker & Süsse":["Zucker","Dextrose","Glucose Sirup","Trehalose","Honig","Ahornsirup","Agavensirup","Brauner Zucker","Puderzucker","Glukosepulver","Vanillepaste","Malz"],
+  "Stabilisatoren":["Johannesbrotkernmehl","Guakernmehl","Xanthan","Inulin","Pektin","Agar Agar","Lecithin","Maisstärke","Tapiokastärke"],
+  "Früchte & Pürees":["Mango Püree","Erdbeeren","Himbeeren","Blaubeeren","Brombeeren","Kirschen","Maracuja Püree","Pfirsich Püree","Aprikose Püree","Zitronenpüree","Orangenpüree","Feigen","Birne","Apfel","Pflaume","Wassermelone","Kokosnuss Püree","Banane","Weisser Pfirsich","Granatapfel","Granatapfelsaft","Honigmelone","Ananas Saft","Saure Kirschen Saft","Saure Kirschen ganz","Tomaten","Zitronensaft","Limettensaft"],
+  "Nüsse & Pasten":["Tahini","Tahin (hell)","Haselnusspaste","Mandelmehl","Pistazienpaste","Erdnussbutter","Walnusscreme","Cashewcreme","Kokosfett","Kokosraspeln","Schwarzes Sesam","Durian","Kakaopulver"],
+  "Gewürze & Aromen":["Salz","Meersalzflocken","Vanilleschote","Zimt","Kardamom","Safran","Tonkabohne","Matcha","Kurkuma","Rosenblüten","Lavendelblüten","Nelke","Zitronenzeste","Orangenzeste","Limettenzeste","Limettenblätter","Pandan Extrakt","Rosenwasser","Orangenblütenwasser","Hibiskusblüte","Gewürzmix","Anis","Estragon","Zitronensäure"],
+  "Öle & Fette":["Olivenöl","Rapsöl","Butter","Eigelb","Eiweiß"],
+  "Sonstiges":["Wasser","Seidentofu","Soja Granulat","Garum","Miso","Raki","Tamarinde","Essig","Gochujang","Gochujangkaramell","Tortilla Chips","Croissant"]
+};
+const REZEPTE = [{"name": "Croissant Milcheis", "typ": "milcheis", "ansatz": 1005, "preis": 2.67, "zutaten": [{"name": "Milch", "pct": 51.0}, {"name": "Sahne 32%", "pct": 28.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 8.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.3}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.1}]}, {"name": "Gochujangkaramell", "typ": "milcheis", "ansatz": 1001, "preis": 3.6, "zutaten": [{"name": "Milch", "pct": 46.0}, {"name": "Sahne 32%", "pct": 26.0}, {"name": "Gochujangkaramell", "pct": 6.0}, {"name": "Zucker", "pct": 6.2}, {"name": "Dextrose", "pct": 5.7}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.007}, {"name": "Gochujang", "pct": 4.0}]}, {"name": "Sweet Milk Strawberry Perilla", "typ": "milcheis", "ansatz": 998, "preis": 2.92, "zutaten": [{"name": "Milch", "pct": 44.0}, {"name": "Sahne 32%", "pct": 25.5}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}, {"name": "Erdbeeren", "pct": 10.0}]}, {"name": "CORN CHIPS MILK", "typ": "milcheis", "ansatz": 1043, "preis": 2.63, "zutaten": [{"name": "Milch", "pct": 55.0}, {"name": "Sahne 32%", "pct": 25.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Magermilchpulver", "pct": 5.0}, {"name": "Tortilla Chips", "pct": 5.0}, {"name": "Salz", "pct": 0.1}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}]}, {"name": "SOFTEIS ORANGERIE", "typ": "softeis", "ansatz": 983, "preis": 1.37, "zutaten": [{"name": "Reismilch", "pct": 77.0}, {"name": "Soja Milch", "pct": 4.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 10.0}, {"name": "Guakernmehl", "pct": 0.15}, {"name": "Salz", "pct": 0.2}]}, {"name": "Soft serve Vanilla", "typ": "softeis", "ansatz": 1002, "preis": 3.2, "zutaten": [{"name": "Milch", "pct": 67.0}, {"name": "Sahne 32%", "pct": 10.0}, {"name": "Magermilchpulver", "pct": 6.5}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 5.0}, {"name": "Glucose Sirup", "pct": 4.0}, {"name": "Johannesbrotkernmehl", "pct": 0.18}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.2}, {"name": "Vanilleschote", "pct": 0.306}]}, {"name": "Dole Pineapple soft serve", "typ": "softeis", "ansatz": 1009, "preis": 3.21, "zutaten": [{"name": "Ananas Saft", "pct": 45.0}, {"name": "Mango Püree", "pct": 32.0}, {"name": "Wasser", "pct": 11.0}, {"name": "Dextrose", "pct": 5.5}, {"name": "Zucker", "pct": 4.0}, {"name": "Glucose Sirup", "pct": 2.5}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Limettensaft", "pct": 0.5}, {"name": "Salz", "pct": 0.2}]}, {"name": "Joghurt", "typ": "milcheis", "ansatz": 1003, "preis": 3.23, "zutaten": [{"name": "Ziegenmilch", "pct": 35.0}, {"name": "Sahne 32%", "pct": 20.0}, {"name": "Joghurt 10%", "pct": 25.0}, {"name": "Magermilchpulver", "pct": 5.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}]}, {"name": "Granatapfelsorbet", "typ": "sorbet", "ansatz": 1007, "preis": 4.45, "zutaten": [{"name": "Granatapfelsaft", "pct": 85.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Glucose Sirup", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.5}]}, {"name": "Sour Chery Cream", "typ": "milcheis", "ansatz": 1005, "preis": 2.61, "zutaten": [{"name": "Milch", "pct": 49.0}, {"name": "Sahne 35%", "pct": 25.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.3}, {"name": "Saure Kirschen Saft", "pct": 6.0}]}, {"name": "Sour Cherry cream wirh cherries", "typ": "milcheis", "ansatz": 997, "preis": 3.42, "zutaten": [{"name": "Milch", "pct": 42.0}, {"name": "Sahne 32%", "pct": 27.0}, {"name": "Magermilchpulver", "pct": 7.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.3}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.3}, {"name": "Saure Kirschen ganz", "pct": 9.0}]}, {"name": "Sour Cherry Sorbet", "typ": "sorbet", "ansatz": 1025, "preis": 2.44, "zutaten": [{"name": "Saure Kirschen Saft", "pct": 85.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 8.9}, {"name": "Johannesbrotkernmehl", "pct": 0.3}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.2}]}, {"name": "Tahini_Honey", "typ": "milcheis", "ansatz": 1003, "preis": 3.5, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 35%", "pct": 19.0}, {"name": "Tahini", "pct": 10.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 4.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Honig", "pct": 5.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}]}, {"name": "Ziegenmilcheis", "typ": "milcheis", "ansatz": 1013, "preis": 3.48, "zutaten": [{"name": "Ziegenmilch", "pct": 54.0}, {"name": "Sahne 35%", "pct": 25.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 9.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}]}, {"name": "Raki", "typ": "milcheis", "ansatz": 1013, "preis": 2.97, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 35%", "pct": 28.0}, {"name": "Raki", "pct": 2.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 9.0}, {"name": "Dextrose", "pct": 5.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}]}, {"name": "Hirtenkäse", "typ": "milcheis", "ansatz": 1003, "preis": 3.43, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 35%", "pct": 22.0}, {"name": "Hirtenkäse", "pct": 10.0}, {"name": "Magermilchpulver", "pct": 3.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}]}, {"name": "Kaimac", "typ": "milcheis", "ansatz": 1004, "preis": 3.65, "zutaten": [{"name": "Milch", "pct": 48.0}, {"name": "Sahne 35%", "pct": 22.0}, {"name": "Kaimac", "pct": 11.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.3}, {"name": "Guakernmehl", "pct": 0.09}, {"name": "Salz", "pct": 0.1}]}, {"name": "Tomatensorbet", "typ": "sorbet", "ansatz": 1000, "preis": 2.92, "zutaten": [{"name": "Tomaten", "pct": 69.0}, {"name": "Olivenöl", "pct": 15.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 8.5}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.23}]}, {"name": "Melone", "typ": "sorbet", "ansatz": 965, "preis": 1.32, "zutaten": [{"name": "Wasser", "pct": 33.0}, {"name": "Honigmelone", "pct": 50.0}, {"name": "Zucker", "pct": 7.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.23}, {"name": "Raki", "pct": 2.0}, {"name": "Zitronensäure", "pct": 0.23}]}, {"name": "Lahusa", "typ": "sorbet", "ansatz": 1025, "preis": 2.03, "zutaten": [{"name": "Wasser", "pct": 76.0}, {"name": "Hibiskusblüte", "pct": 5.0}, {"name": "Gewürzmix", "pct": 5.0}, {"name": "Zucker", "pct": 9.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.23}]}, {"name": "Durian", "typ": "milcheis", "ansatz": 1004, "preis": 3.09, "zutaten": [{"name": "Milch", "pct": 45.0}, {"name": "Sahne 35%", "pct": 22.0}, {"name": "Kondensmilch", "pct": 6.0}, {"name": "Durian", "pct": 9.0}, {"name": "Magermilchpulver", "pct": 5.0}, {"name": "Zucker", "pct": 6.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.18}]}, {"name": "Pandan Milcheis", "typ": "milcheis", "ansatz": 998, "preis": 3.01, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 35%", "pct": 21.5}, {"name": "Kondensmilch", "pct": 6.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}, {"name": "Pandan Extrakt", "pct": 2.0}]}, {"name": "Lime Leaf", "typ": "milcheis", "ansatz": 1000, "preis": 2.81, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 35%", "pct": 22.2}, {"name": "Kondensmilch", "pct": 6.0}, {"name": "Magermilchpulver", "pct": 5.5}, {"name": "Zucker", "pct": 8.0}, {"name": "Dextrose", "pct": 6.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.1}, {"name": "Limettenblätter", "pct": 2.0}]}, {"name": "Soy Milk 3", "typ": "milcheis", "ansatz": 1004, "preis": 2.69, "zutaten": [{"name": "Soja Milch", "pct": 50.0}, {"name": "Rapsöl", "pct": 10.0}, {"name": "Seidentofu", "pct": 20.0}, {"name": "Garum", "pct": 2.0}, {"name": "Zucker", "pct": 8.0}, {"name": "Glucose Sirup", "pct": 2.0}, {"name": "Dextrose", "pct": 8.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.1}]}, {"name": "Tamarinde Limette", "typ": "sorbet", "ansatz": 1000, "preis": 2.54, "zutaten": [{"name": "Wasser", "pct": 48.0}, {"name": "Tamarinde", "pct": 30.0}, {"name": "Limettensaft", "pct": 10.0}, {"name": "Limettenzeste", "pct": 3.0}, {"name": "Zucker", "pct": 4.5}, {"name": "Dextrose", "pct": 4.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.23}]}, {"name": "Vanille Eis", "typ": "milcheis", "ansatz": 1006, "preis": 3.44, "zutaten": [{"name": "Milch", "pct": 50.0}, {"name": "Sahne 32%", "pct": 26.0}, {"name": "Magermilchpulver", "pct": 6.0}, {"name": "Zucker", "pct": 14.0}, {"name": "Dextrose", "pct": 4.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.07}, {"name": "Salz", "pct": 0.102}, {"name": "Vanilleschote", "pct": 0.306}]}, {"name": "Soy Milk", "typ": "milcheis", "ansatz": 1005, "preis": 2.0, "zutaten": [{"name": "Soja Milch", "pct": 70.0}, {"name": "Rapsöl", "pct": 10.0}, {"name": "Garum", "pct": 1.0}, {"name": "Tapiokastärke", "pct": 2.0}, {"name": "Zucker", "pct": 4.0}, {"name": "Glucose Sirup", "pct": 3.0}, {"name": "Dextrose", "pct": 10.0}, {"name": "Johannesbrotkernmehl", "pct": 0.4}, {"name": "Guakernmehl", "pct": 0.08}, {"name": "Salz", "pct": 0.1}]}, {"name": "Soy Milk 2", "typ": "milcheis", "ansatz": 1003, "preis": 3.65, "zutaten": [{"name": "Soja Milch", "pct": 65.0}, {"name": "Rapsöl", "pct": 3.0}, {"name": "Cashewcreme", "pct": 14.0}, {"name": "Garum", "pct": 2.0}, {"name": "Zucker", "pct": 5.0}, {"name": "Glucose Sirup", "pct": 3.0}, {"name": "Dextrose", "pct": 8.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.05}, {"name": "Salz", "pct": 0.1}]}, {"name": "Soy Milk 4", "typ": "milcheis", "ansatz": 1004, "preis": 2.62, "zutaten": [{"name": "Soja Milch", "pct": 60.0}, {"name": "Rapsöl", "pct": 8.0}, {"name": "Soja Granulat", "pct": 12.0}, {"name": "Garum", "pct": 2.0}, {"name": "Zucker", "pct": 6.0}, {"name": "Glucose Sirup", "pct": 3.0}, {"name": "Dextrose", "pct": 9.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.1}]}, {"name": "Soy Milk 5", "typ": "milcheis", "ansatz": 1004, "preis": 2.84, "zutaten": [{"name": "Soja Milch", "pct": 53.0}, {"name": "Sahne", "pct": 21.0}, {"name": "Magermilchpulver", "pct": 9.0}, {"name": "Garum", "pct": 2.0}, {"name": "Zucker", "pct": 5.0}, {"name": "Glucose Sirup", "pct": 3.0}, {"name": "Dextrose", "pct": 7.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.1}, {"name": "Salz", "pct": 0.1}]}, {"name": "Condensed", "typ": "milcheis", "ansatz": 1238, "preis": 2.27, "zutaten": [{"name": "Milch", "pct": 60.5}, {"name": "Sahne", "pct": 12.0}, {"name": "Kondensmilch", "pct": 39.0}, {"name": "Magermilchpulver", "pct": 4.0}, {"name": "Zucker", "pct": 5.0}, {"name": "Glucose Sirup", "pct": 3.0}, {"name": "Johannesbrotkernmehl", "pct": 0.2}, {"name": "Guakernmehl", "pct": 0.05}, {"name": "Salz", "pct": 0.1}]}];
+const TARGETS = {
+  milcheis:{fett:[10,15],mtm:[11,13],sach:[7,9],fs:[35,45],h2o:[55,65],fpdf:[25,29],rs:[11,13]},
+  sorbet:{sach:[28,35],fs:[30,40],h2o:[60,70],fpdf:[25,32],rs:[16,22]}
+};
+
+// ── PAGES ──
+function showPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  event.target.classList.add('active');
+  document.getElementById('pageLbl').textContent = p==='produktion'?'Produktion':'Rezept Builder';
+  document.getElementById('builderNav').style.display = p==='builder'?'flex':'none';
+}
+
+// ════════════════════════
+// PRODUKTION
+// ════════════════════════
+let filter='alle', selected={};  // {rezeptName: kg}
+
+function setFilter(f, el){
+  filter=f;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+function renderCards(){
+  const grid=document.getElementById('rezGrid');
+  const filtered=filter==='alle'?REZEPTE:REZEPTE.filter(r=>r.typ===filter);
+  grid.innerHTML=filtered.map(r=>{
+    const isSel=selected[r.name]!==undefined;
+    const kg=selected[r.name]||'';
+    return `<div class="rez-card${isSel?' selected':''}" id="rc-${r.name.replace(/[^a-zA-Z0-9]/g,'_')}" onclick="toggleRez('${r.name.replace(/'/g,"\'")}')">
+      <div class="check">✓</div>
+      <div class="rtyp ${r.typ}">${r.typ==='milcheis'?'Milcheis':r.typ==='sorbet'?'Sorbet':'Softeis'}</div>
+      <div class="rname">${r.name}</div>
+      <div class="rpreis">${r.preis>0?r.preis.toFixed(2)+' €/kg':''}</div>
+      <div class="kg-input" onclick="event.stopPropagation()">
+        <label>kg produzieren</label>
+        <input type="number" value="${kg}" placeholder="z.B. 3" min="0" step="0.5" inputmode="decimal"
+          oninput="setKg('${r.name.replace(/'/g,"\'")}',this.value)">
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleRez(name){
+  if(selected[name]!==undefined) delete selected[name];
+  else selected[name]=1;
+  renderCards();
+  updateSummary();
+}
+
+function setKg(name, val){
+  selected[name]=parseFloat(val)||0;
+  updateSummary();
+}
+
+function updateSummary(){
+  const names=Object.keys(selected);
+  const summDiv=document.getElementById('selSummary');
+  if(names.length===0){summDiv.style.display='none';return;}
+  summDiv.style.display='block';
+
+  // Selected list
+  let totalKg=0, totalCost=0;
+  let selHtml='';
+  names.forEach(name=>{
+    const kg=selected[name]||0;
+    const rez=REZEPTE.find(r=>r.name===name);
+    const cost=rez&&rez.preis>0?kg*rez.preis:0;
+    totalKg+=kg; totalCost+=cost;
+    selHtml+=`<div class="sel-row"><span>${name}</span><span><b>${kg}kg</b>${cost>0?' · '+cost.toFixed(2)+'€':''}</span></div>`;
+  });
+  document.getElementById('selList').innerHTML=selHtml;
+  document.getElementById('totalKg').textContent=totalKg.toFixed(1)+' kg total';
+  document.getElementById('totalCost').textContent='Rohstoffkosten: '+totalCost.toFixed(2)+' EUR';
+
+  // Bestellliste
+  const ingMap={};
+  names.forEach(name=>{
+    const kg=selected[name]||0;
+    if(kg<=0) return;
+    const rez=REZEPTE.find(r=>r.name===name);
+    if(!rez) return;
+    rez.zutaten.forEach(z=>{
+      const g=Math.round(z.pct/100*kg*1000);
+      if(!ingMap[z.name]) ingMap[z.name]=0;
+      ingMap[z.name]+=g;
+    });
+  });
+
+  // Sort by category
+  const catOrder=['Milch & Rahm','Zucker & Süsse','Stabilisatoren','Früchte & Pürees','Nüsse & Pasten','Gewürze & Aromen','Öle & Fette','Sonstiges'];
+  let blHtml='';
+  catOrder.forEach(cat=>{
+    const items=[];
+    (CATS[cat]||[]).forEach(n=>{
+      if(ingMap[n] && ingMap[n]>0) items.push({n, g:ingMap[n]});
+    });
+    if(items.length){
+      blHtml+=`<div class="bl-section">${cat}</div>`;
+      items.sort((a,b)=>b.g-a.g).forEach(({n,g})=>{
+        const disp=g>=1000?(g/1000).toFixed(3)+' kg':g+' g';
+        blHtml+=`<div class="bl-row"><span class="n">${n}</span><span class="m">${disp}</span></div>`;
+      });
+    }
+  });
+  // Remaining not in categories
+  const inCats=new Set(catOrder.flatMap(c=>CATS[c]||[]));
+  const extra=Object.entries(ingMap).filter(([n])=>!inCats.has(n)&&ingMap[n]>0);
+  if(extra.length){
+    blHtml+=`<div class="bl-section">Weitere</div>`;
+    extra.forEach(([n,g])=>{
+      const disp=g>=1000?(g/1000).toFixed(3)+' kg':g+' g';
+      blHtml+=`<div class="bl-row"><span class="n">${n}</span><span class="m">${disp}</span></div>`;
+    });
+  }
+  document.getElementById('bestellliste').innerHTML=blHtml||'<div style="font-size:.8rem;color:#A05040;padding:8px">Bitte kg pro Rezept eingeben</div>';
+}
+
+function buildBestellText(){
+  const names=Object.keys(selected);
+  let txt='COUSINS — BESTELLLISTE PRODUKTIONSTAG
+';
+  txt+='='.repeat(34)+'
+
+';
+  txt+='PRODUKTION:
+';
+  names.forEach(n=>{const kg=selected[n]||0; if(kg>0) txt+=`  ${n.padEnd(32)} ${kg} kg
+`;});
+  txt+='
+ZUTATEN GESAMT:
+';
+  txt+='-'.repeat(34)+'
+';
+  const ingMap={};
+  names.forEach(name=>{
+    const kg=selected[name]||0; if(kg<=0) return;
+    const rez=REZEPTE.find(r=>r.name===name);
+    if(!rez) return;
+    rez.zutaten.forEach(z=>{
+      const g=Math.round(z.pct/100*kg*1000);
+      if(!ingMap[z.name]) ingMap[z.name]=0;
+      ingMap[z.name]+=g;
+    });
+  });
+  Object.entries(ingMap).sort((a,b)=>b[1]-a[1]).forEach(([n,g])=>{
+    const disp=g>=1000?(g/1000).toFixed(3)+' kg':g+' g';
+    txt+=n.padEnd(30)+disp+'
+';
+  });
+  return txt;
+}
+
+function copyBestellung(){
+  const t=buildBestellText();
+  navigator.clipboard?.writeText(t).then(()=>alert('Bestellliste kopiert!')).catch(()=>prompt('Liste:',t));
+}
+
+function copyProduktion(){
+  const names=Object.keys(selected);
+  let txt='COUSINS — PRODUKTIONSPLAN
+'+'='.repeat(30)+'
+
+';
+  names.forEach(name=>{
+    const kg=selected[name]||0; if(kg<=0) return;
+    const rez=REZEPTE.find(r=>r.name===name);
+    if(!rez) return;
+    txt+=`${name.toUpperCase()} — ${kg} kg
+`;
+    txt+='-'.repeat(28)+'
+';
+    rez.zutaten.forEach(z=>{
+      const g=Math.round(z.pct/100*kg*1000);
+      const disp=g>=1000?(g/1000).toFixed(3)+' kg':g+' g';
+      txt+=`  ${z.name.padEnd(26)} ${disp}
+`;
+    });
+    txt+='
+';
+  });
+  navigator.clipboard?.writeText(txt).then(()=>alert('Produktionsplan kopiert!')).catch(()=>prompt('Plan:',txt));
+}
+
+// Init production page
+renderCards();
+document.getElementById('builderNav').style.display='none';
+
+// ════════════════════════
+// REZEPT BUILDER
+// ════════════════════════
+let step=1, typ='milcheis', rows={basis:[],zucker:[],stabi:[],extra:[]}, swirls=[], rowId=0;
+
+function buildSelect(sec){
+  const pref=sec==='basis'?(typ==='milcheis'?'Milch & Rahm':'Früchte & Pürees'):sec==='zucker'?'Zucker & Süsse':sec==='stabi'?'Stabilisatoren':'';
+  let h='<option value="">-- Zutat --</option>';
+  if(pref&&CATS[pref]){
+    h+=`<optgroup label="${pref}">`;
+    CATS[pref].forEach(n=>{if(DB[n]) h+=`<option>${n}</option>`;});
+    h+='</optgroup>';
+  }
+  Object.keys(CATS).forEach(cat=>{
+    if(cat!==pref){
+      h+=`<optgroup label="${cat}">`;
+      CATS[cat].forEach(n=>{if(DB[n]) h+=`<option>${n}</option>`;});
+      h+='</optgroup>';
+    }
+  });
+  return h;
+}
+
+function addRow(sec){
+  const id=++rowId; rows[sec].push(id);
+  const d=document.createElement('div');
+  d.className='ir'; d.id='r'+id;
+  d.innerHTML=`<select id="n${id}" onchange="updSum()">${buildSelect(sec)}</select><input type="number" id="p${id}" placeholder="%" min="0" max="100" step="0.1" oninput="updSum()" inputmode="decimal"><button class="del-btn" onclick="delRow(${id},'${sec}')">×</button>`;
+  document.getElementById('rows-'+sec).appendChild(d);
+}
+function delRow(id,sec){rows[sec]=rows[sec].filter(x=>x!==id);document.getElementById('r'+id)?.remove();updSum();}
+function getAllIng(){
+  const r=[];
+  Object.values(rows).flat().forEach(id=>{
+    const sel=document.getElementById('n'+id);
+    const inp=document.getElementById('p'+id);
+    if(!sel||!inp) return;
+    const n=sel.value.trim(); const p=parseFloat(inp.value);
+    if(n&&n!=='-- Zutat --'&&DB[n]&&p>0) r.push({name:n,pct:p});
+  });
+  return r;
+}
+function updSum(){
+  let t=0; getAllIng().forEach(x=>t+=x.pct); t=Math.round(t*10)/10;
+  ['2','3','4'].forEach(n=>{
+    const sn=document.getElementById('sumNum'+n);
+    const sb=document.getElementById('sumBar'+n);
+    const sb2=document.getElementById('sumBox'+n);
+    if(!sn) return;
+    sn.textContent=t.toFixed(1)+'%';
+    if(sb){sb.style.width=Math.min(100,t)+'%';sb.className='bar-fill'+(t>=95&&t<=102?' ok':'');}
+    if(sb2){sb2.className='sum-box'+(t>=95&&t<=102?' ok':t>0?' warn':'');}
+  });
+}
+function selTyp(t,el){
+  typ=t;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('basisHdr').textContent=t==='milcheis'?'Milch & Rahm':'Früchte & Pürees';
+  document.getElementById('s2ttl').textContent=t==='milcheis'?'Basis':'Fruchtbasis';
+  document.getElementById('s2sub').textContent=t==='milcheis'?'Milch, Sahne, Joghurt — der Hauptanteil':'Fruchtpüree, Wasser — Basis des Sorbets';
+  rows.basis.forEach(id=>{const sel=document.getElementById('n'+id);if(sel){const v=sel.value;sel.innerHTML=buildSelect('basis');sel.value=v;}});
+}
+function togSwirl(el,name){
+  el.classList.toggle('sel');
+  if(el.classList.contains('sel')){if(!swirls.includes(name))swirls.push(name);}
+  else{swirls=swirls.filter(s=>s!==name);}
+}
+function addSwirl(){
+  const id=++rowId;
+  const d=document.createElement('div'); d.className='swirl-input'; d.id='sw'+id;
+  d.innerHTML=`<input type="text" id="swn${id}" placeholder="Name..." style="font-size:.82rem"><input type="text" id="swq${id}" placeholder="Menge" style="font-size:.82rem"><button class="del-btn" onclick="this.parentNode.remove()">×</button>`;
+  document.getElementById('swirlRows').appendChild(d);
+}
+function calcBilanz(){
+  const ing=getAllIng();
+  const b={fett:0,mtm:0,sach:0,lac:0,fs:0,h2o:0,fpdf:0,rs:0};
+  ing.forEach(x=>{
+    const d=DB[x.name]; if(!d) return;
+    b.fett+=d.fett*x.pct/100; b.mtm+=d.mtm*x.pct/100;
+    b.sach+=d.sach*x.pct/100; b.lac+=d.lac*x.pct/100;
+    b.fs+=d.fs*x.pct/100; b.h2o+=d.h2o*x.pct/100;
+    b.fpdf+=d.fpdf*x.pct; b.rs+=d.rs*x.pct;
+  });
+  return b;
+}
+function getSwirlList(){
+  const custom=[];
+  document.querySelectorAll('[id^=swn]').forEach(el=>{
+    const n=el.value.trim();
+    const q=document.getElementById('swq'+el.id.slice(3))?.value.trim();
+    if(n) custom.push({name:n,qty:q||''});
+  });
+  return [...swirls.map(s=>({name:s,qty:''})),...custom];
+}
+function renderBilanz(){
+  const b=calcBilanz(); const t=TARGETS[typ];
+  const params=typ==='milcheis'
+    ?[{k:'fett',l:'Fett %'},{k:'mtm',l:'MTM %'},{k:'sach',l:'Saccharose %'},{k:'fs',l:'Feststoffe %'},{k:'h2o',l:'Wasser %'},{k:'fpdf',l:'FPDF'},{k:'rs',l:'RS'}]
+    :[{k:'sach',l:'Saccharose %'},{k:'fs',l:'Feststoffe %'},{k:'h2o',l:'Wasser %'},{k:'fpdf',l:'FPDF'},{k:'rs',l:'RS'}];
+  let allOk=true;
+  document.getElementById('bzGrid').innerHTML=params.map(p=>{
+    const v=b[p.k],r=t[p.k]; let cls='neutral',tgt='';
+    if(r){const ok=v>=r[0]&&v<=r[1];cls=ok?'ok':'warn';if(!ok)allOk=false;tgt='Ziel: '+r[0]+'–'+r[1];}
+    return '<div class="bz '+cls+'"><div class="val">'+v.toFixed(1)+'</div><div class="lbl">'+p.l+'</div><div class="tgt">'+tgt+'</div></div>';
+  }).join('');
+  const sub=document.getElementById('bilSub');
+  sub.textContent=allOk?'Alles im Zielbereich!':'Einige Werte ausserhalb — anpassen?';
+  sub.style.color=allOk?'#2E7D32':'#BF360C';
+  const allSwirls=getSwirlList();
+  const sCard=document.getElementById('swirlSummary');
+  if(allSwirls.length>0){
+    sCard.style.display='block';
+    document.getElementById('swirlSumList').innerHTML=allSwirls.map(s=>'<div class="menge-row"><span>'+s.name+'</span><span class="g">'+(s.qty||'—')+'</span></div>').join('');
+  } else sCard.style.display='none';
+  calcM();
+}
+function calcM(){
+  const n=parseInt(document.getElementById('mAnsaetze')?.value)||1;
+  const ansatz=parseFloat(document.getElementById('ansatz').value)||1000;
+  const totalG=n*ansatz; const ing=getAllIng();
+  const lbl=document.getElementById('ansaetzeLbl');
+  if(lbl) lbl.textContent=n+' Ansatz/Ansätze × '+ansatz+'g = '+(totalG/1000).toFixed(2)+' kg total';
+  const res=document.getElementById('mResults');
+  if(!res) return;
+  res.innerHTML=ing.map(x=>{
+    const g=Math.round(x.pct/100*totalG);
+    return '<div class="menge-row"><span>'+x.name+'</span><span class="g">'+(g>=1000?(g/1000).toFixed(3)+' kg':g+'g')+'</span></div>';
+  }).join('');
+}
+function buildTxt(einkauf){
+  const n=parseInt(document.getElementById('mAnsaetze')?.value)||1;
+  const ansatz=parseFloat(document.getElementById('ansatz').value)||1000;
+  const totalG=n*ansatz; const ing=getAllIng();
+  const name=document.getElementById('rName').value||'Rezept';
+  const allSwirls=getSwirlList(); const b=calcBilanz();
+  let txt=(einkauf?'EINKAUFSLISTE — ':'COUSINS REZEPT — ')+name.toUpperCase()+'
+';
+  txt+=n+' Ansatz/Ansätze × '+ansatz+'g = '+(totalG/1000).toFixed(2)+' kg
+
+';
+  if(!einkauf){
+    txt+='ZUTATEN (pro Ansatz):
+';
+    ing.forEach(x=>{const g=Math.round(x.pct/100*ansatz);txt+='  '+x.pct+'% '+x.name+'  ('+(g>=1000?(g/1000).toFixed(2)+'kg':g+'g')+')
+';});
+  } else {
+    txt+='EINKAUF (für '+n+' Ansätze):
+';
+    ing.forEach(x=>{const g=Math.round(x.pct/100*totalG);txt+=x.name.padEnd(28,' ')+(g>=1000?(g/1000).toFixed(3)+' kg':g+' g')+'
+';});
+  }
+  if(allSwirls.length){txt+='
+SWIRLS:
+';allSwirls.forEach(s=>txt+=s.name+(s.qty?' ('+s.qty+')':'')+'
+');}
+  txt+='
+BILANZ:
+  FPDF '+b.fpdf.toFixed(1)+' | RS '+b.rs.toFixed(1)+'
+';
+  txt+='  Fett '+b.fett.toFixed(1)+'% | Saccharose '+b.sach.toFixed(1)+'% | Feststoffe '+b.fs.toFixed(1)+'%
+';
+  return txt;
+}
+function copyRez(){const t=buildTxt(false);navigator.clipboard?.writeText(t).then(()=>alert('Rezept kopiert!')).catch(()=>prompt('Rezept:',t));}
+function showEinkauf(){const t=buildTxt(true);navigator.clipboard?.writeText(t).then(()=>alert('Einkaufsliste kopiert!')).catch(()=>prompt('Liste:',t));}
+function prev(){if(step>1)go(step-1);}
+function next(){if(step===5)return;if(step===4)renderBilanz();go(step+1);}
+function go(n){
+  document.getElementById('s'+step).classList.remove('active');
+  step=n;
+  document.getElementById('s'+n).classList.add('active');
+  document.getElementById('stepLbl').textContent='Schritt '+n+' / 5';
+  document.getElementById('btnB').style.display=n>1?'block':'none';
+  document.getElementById('btnN').textContent=n===5?'Fertig':'Weiter';
+  for(let i=0;i<5;i++) document.getElementById('p'+i).className='pd'+(i+1<n?' done':i+1===n?' active':'');
+  window.scrollTo(0,0);
+  if(n===5) renderBilanz();
+}
+['basis','zucker','stabi','extra'].forEach(s=>addRow(s));
+</script>
+</body>
+</html>
